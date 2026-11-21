@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171515">
+  <title>QQ Music Downloader — 把喜欢的音乐，好好保存下来</title>
+  <meta name="description" content="QQ Music Downloader 是一款独立开发的 Windows 开源工具。搜索 QQ 音乐、导入歌单，按当前账号可用音质保存原始 MP3 或 FLAC，整理你的本地音乐收藏。">
+  <link rel="canonical" href="https://stelliakkk.github.io/qqmusic-downloader/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="QQ Music Downloader">
+  <meta property="og:title" content="QQ Music Downloader — Your Music. Your Collection.">
+  <meta property="og:description" content="把喜欢的音乐，好好保存下来。一个为本地音乐收藏而做的 Windows 开源工具。">
+  <meta property="og:url" content="https://stelliakkk.github.io/qqmusic-downloader/">
+  <meta property="og:image" content="https://stelliakkk.github.io/qqmusic-downloader/art/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="暖光照亮唱盘和唱片封套，左侧印有 Your Music. Your Collection.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg">
+  <link rel="preload" href="%BASE_URL%fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="#top" aria-label="QQ Music Downloader，回到顶部">
+        <img src="%BASE_URL%favicon.svg" alt="" width="38" height="38">
+        <span lang="en">QQ Music<br>Downloader</span>
+      </a>
+      <nav class="nav" aria-label="页面章节">
+        <a href="#find">搜索</a>
+        <a href="#sound">音质</a>
+        <a href="#collection">收藏</a>
+        <a href="#application">界面</a>
+      </nav>
+      <a class="masthead-github mono" href="https://github.com/stelliakkk/qqmusic-downloader" aria-label="在 GitHub 上查看 QQ Music Downloader">GitHub</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <picture class="hero-photo">
+        <source media="(max-width: 600px)" srcset="%BASE_URL%art/studio-mobile.webp">
+        <img src="%BASE_URL%art/studio.webp" srcset="%BASE_URL%art/studio-medium.webp 1100w, %BASE_URL%art/studio.webp 1536w" sizes="100vw" width="1536" height="1024" fetchpriority="high" alt="">
+      </picture>
+      <div class="wrap hero-inner">
+        <div class="hero-content">
+          <p class="hero-kicker mono"><span aria-hidden="true">01 /</span> <span lang="en">Editorial Music Archive</span></p>
+          <h1 id="hero-title" lang="en"><span>YOUR MUSIC.</span> <span><em>YOUR</em> COLLECTION.</span></h1>
+          <div class="hero-intro">
+            <p class="hero-claim">把喜欢的音乐，好好保存下来。</p>
+            <p>搜索喜欢的歌曲，选择可用音质，<wbr>保存到自己的音乐收藏中。</p>
+          </div>
+          <div class="actions">
+            <a class="button button-paper" href="https://github.com/stelliakkk/qqmusic-downloader">在 GitHub 上查看</a>
+            <a class="button button-outline" href="#find">探索功能</a>
+          </div>
+        </div>
+        <figure class="hero-preview">
+          <img class="hero-sleeve" src="%BASE_URL%art/ember-small.webp" width="240" height="240" alt="">
+          <a class="image-link" data-enlarge href="%BASE_URL%interface/search.webp" aria-label="放大 v2.1.1 搜索界面">
+            <img src="%BASE_URL%interface/search-small.webp" width="720" height="477" alt="v2.1.1 实际搜索界面，含搜索结果和下载选项">
+          </a>
+          <figcaption class="mono"><span lang="en">Windows x64</span><span>界面预览 · v2.1.1</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="find" class="find chapter" aria-labelledby="find-title">
+      <div class="wrap">
+        <p class="running mono"><span>02 — <span lang="en">Find Your Sound</span></span><span>搜索与选曲</span></p>
+        <div class="find-grid">
+          <div class="find-copy reveal">
+            <h2 id="find-title">找到喜欢的<wbr>那一首。</h2>
+            <p>从歌名或歌手开始。对照结果里的歌手、专辑与时长，认出你想保存的那个版本。</p>
+            <ol class="find-steps">
+              <li><span aria-hidden="true">01</span> 输入歌名或歌手</li>
+              <li><span aria-hidden="true">02</span> 对照专辑与时长，选中曲目</li>
+              <li><span aria-hidden="true">03</span> 用手机 QQ 扫码，查看账号可用音质</li>
+            </ol>
+          </div>
+          <figure class="search-figure reveal">
+            <a class="image-link framed" data-enlarge href="%BASE_URL%interface/search.webp" aria-label="放大搜索结果和音质选择界面">
+              <img src="%BASE_URL%interface/search.webp" width="1200" height="795" loading="lazy" decoding="async" alt="搜索「海面以下」后，左侧可比较不同版本的专辑和时长，右侧列出示例曲目的音质选项">
+            </a>
+            <figcaption class="figure-note mono"><span>v2.1.1 · 搜索与选曲</span><span>实际界面 / 示例数据</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="sound" class="sound chapter dark" aria-labelledby="sound-title">
+      <div class="wrap">
+        <p class="running mono"><span>03 — <span lang="en">Sound, Preserved</span></span><span>音质与源文件</span></p>
+        <div class="sound-grid">
+          <div class="formats reveal" role="img" aria-label="支持 FLAC 和 MP3">
+            <img src="%BASE_URL%art/grain.webp" width="640" height="640" loading="lazy" decoding="async" alt="">
+            <span class="format-flac" aria-hidden="true">FLAC</span>
+            <span class="format-mp3" aria-hidden="true">MP3</span>
+          </div>
+          <div class="sound-copy reveal">
+            <h2 id="sound-title">每一份音质，<br>都值得认真选择。</h2>
+            <p>MP3 或 FLAC，均保留源文件的音频字节。可用音质取决于账号权限和实际音源。</p>
+            <dl class="sound-options">
+              <div><dt>手动选档</dt><dd>仅尝试所选档位。</dd></div>
+              <div><dt>自动音质</dt><dd>优先尝试账号可获取的最高档位。</dd></div>
+              <div><dt>歌词与封面</dt><dd>来源提供时，可另存同名 LRC 和 JPG。</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="collection" class="collection chapter" aria-labelledby="collection-title">
+      <div class="wrap">
+        <p class="running mono"><span>04 — <span lang="en">The Collection</span></span><span>本地收藏</span></p>
+        <div class="collection-heading reveal">
+          <h2 id="collection-title">让收藏，井然有序。</h2>
+          <p>从一首歌到一张歌单，<wbr>最后都回到你整理好的文件夹。</p>
+        </div>
+        <figure class="art-wall reveal">
+          <ul aria-label="原创封面作品">
+            <li><img src="%BASE_URL%art/ember.webp" width="640" height="640" loading="lazy" decoding="async" alt="暗红纸面上被黑色弧形遮住的铜色太阳"><span lang="en">A–01 / Ember</span></li>
+            <li><img src="%BASE_URL%art/still.webp" width="640" height="640" loading="lazy" decoding="async" alt="雾中浪花冲刷黑色礁石的黑白摄影"><span lang="en">A–02 / Still</span></li>
+            <li><img src="%BASE_URL%art/fold.webp" width="640" height="640" loading="lazy" decoding="async" alt="暖白纸张与石墨色折面形成的斜线"><span lang="en">A–03 / Fold</span></li>
+            <li><img src="%BASE_URL%art/signal.webp" width="640" height="640" loading="lazy" decoding="async" alt="深橄榄色背景上的斜向干涉线"><span lang="en">A–04 / Signal</span></li>
+            <li><img src="%BASE_URL%art/grain.webp" width="640" height="640" loading="lazy" decoding="async" alt="琥珀色光线划过黑胶唱片的细密沟槽"><span lang="en">A–05 / Grain</span></li>
+          </ul>
+          <figcaption class="mono">原创概念封面 · 音乐收藏视觉系列</figcaption>
+        </figure>
+        <ol class="collection-flow reveal">
+          <li><span class="mono" aria-hidden="true">01</span><div><h3>导入歌单</h3><p>粘贴 QQ 音乐分享链接或输入歌单 ID，最多读取前 500 首。</p></div></li>
+          <li><span class="mono" aria-hidden="true">02</span><div><h3>批量加入队列</h3><p>勾选曲目后集中下载。可暂停后续任务、取消当前项或重试，重开软件可恢复等待项。</p></div></li>
+          <li><span class="mono" aria-hidden="true">03</span><div><h3>整理与回查</h3><p>按歌手或专辑建目录，从历史打开或定位文件。默认跳过本地仍符合记录的同版本、同音质文件。</p></div></li>
+        </ol>
+        <figure class="queue-detail reveal">
+          <img src="%BASE_URL%interface/queue-detail.webp" width="780" height="248" loading="lazy" decoding="async" alt="实际下载队列局部，展示示例任务的已完成、等待和失败状态">
+          <figcaption>
+            <p class="mono">v2.1.1 · 下载队列局部</p>
+            <a class="text-link" href="#queue">查看实际下载队列</a>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="application" class="application chapter" aria-labelledby="application-title">
+      <div class="wrap">
+        <p class="running mono"><span>05 — <span lang="en">Inside the Application</span></span><span>Windows 桌面界面</span></p>
+        <div class="application-heading reveal">
+          <h2 id="application-title">为真正使用而设计。</h2>
+          <p>v2.1.1 实际程序截图，使用离线示例数据。点击截图可放大。</p>
+        </div>
+        <div class="gallery">
+          <div class="gallery-tabs" aria-label="界面截图" hidden>
+            <button type="button" data-view="search">搜索与音质</button>
+            <button type="button" data-view="playlist">歌单导入</button>
+            <button type="button" data-view="queue">下载队列</button>
+            <button type="button" data-view="history">下载历史</button>
+            <button type="button" data-view="preferences">保存偏好</button>
+          </div>
+          <figure id="search" class="gallery-view">
+            <a class="image-link framed" data-enlarge href="%BASE_URL%interface/search.webp" aria-label="放大搜索与音质截图"><img src="%BASE_URL%interface/search.webp" width="1200" height="795" loading="lazy" decoding="async" alt="左侧显示不同歌曲版本和复选框，右侧显示所选曲目及可选音质"></a>
+            <figcaption class="figure-note"><span>搜索与音质</span><span>比较同名歌曲的专辑与时长，在右侧确认音质。</span></figcaption>
+          </figure>
+          <figure id="playlist" class="gallery-view">
+            <a class="image-link framed" data-enlarge href="%BASE_URL%interface/playlist.webp" aria-label="放大歌单导入截图"><img src="%BASE_URL%interface/playlist.webp" width="1200" height="795" loading="lazy" decoding="async" alt="主界面中央弹出导入 QQ 音乐歌单窗口，可输入分享链接或数字 ID"></a>
+            <figcaption class="figure-note"><span>歌单导入</span><span>粘贴歌单分享链接或填写数字 ID。</span></figcaption>
+          </figure>
+          <figure id="queue" class="gallery-view">
+            <a class="image-link framed" data-enlarge href="%BASE_URL%interface/queue.webp" aria-label="放大下载队列截图"><img src="%BASE_URL%interface/queue.webp" width="1200" height="795" loading="lazy" decoding="async" alt="下载队列列出已完成、等待和失败的示例任务，以及每首曲目的音质"></a>
+            <figcaption class="figure-note"><span>下载队列</span><span>查看任务状态，暂停后续任务或重试失败项。</span></figcaption>
+          </figure>
+          <figure id="history" class="gallery-view">
+            <a class="image-link framed" data-enlarge href="%BASE_URL%interface/history.webp" aria-label="放大下载历史截图"><img src="%BASE_URL%interface/history.webp" width="1200" height="795" loading="lazy" decoding="async" alt="下载历史显示保存的曲目、实际音质、日期和文件状态"></a>
+            <figcaption class="figure-note"><span>下载历史</span><span>查看实际保存的音质，打开或定位本地文件。</span></figcaption>
+          </figure>
+          <figure id="preferences" class="gallery-view">
+            <a class="image-link framed" data-enlarge href="%BASE_URL%interface/preferences.webp" aria-label="放大保存偏好截图"><img src="%BASE_URL%interface/preferences.webp" width="1200" height="795" loading="lazy" decoding="async" alt="保存偏好窗口包含封面、歌词和跳过重复文件的选项，以及目录结构选择"></a>
+            <figcaption class="figure-note"><span>保存偏好</span><span>选择附加文件、去重策略和本地目录结构。</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="open-source" class="closing chapter dark" aria-labelledby="open-title">
+      <img class="closing-photo" src="%BASE_URL%art/closing.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="">
+      <div class="wrap closing-inner">
+        <p class="running mono"><span>06 — <span lang="en">Open Source</span></span><span>开源项目</span></p>
+        <div class="closing-content reveal">
+          <h2 id="open-title" lang="en">Built for the<br>music you <em>love.</em></h2>
+          <p>这个工具来自一个实际需求：保存喜欢的音乐时，少做几遍搜索、选曲和整理。欢迎在 GitHub Issues 分享你的反馈和建议。</p>
+          <div class="actions">
+            <a class="button button-paper" href="https://github.com/stelliakkk/qqmusic-downloader">查看 GitHub 项目</a>
+            <a class="button button-outline" href="https://github.com/stelliakkk/qqmusic-downloader/issues">提交反馈</a>
+          </div>
+        </div>
+        <dl class="project-meta">
+          <div><dt>项目</dt><dd lang="en">QQ Music Downloader</dd></div>
+          <div><dt>开发者</dt><dd><a href="https://github.com/stelliakkk">stelliakkk</a></dd></div>
+          <div><dt>已发布版本</dt><dd><a href="https://github.com/stelliakkk/qqmusic-downloader/releases/tag/v2.1.1">v2.1.1</a></dd></div>
+          <div><dt>应用许可证</dt><dd><a href="https://github.com/stelliakkk/qqmusic-downloader/blob/main/LICENSE">GPL-3.0-or-later</a></dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>本项目为独立开发的第三方工具，并非 QQ 音乐官方产品。请仅下载你有权合法访问和保存的音乐，并遵守相关服务条款与版权要求。本站不托管或提供音乐文件，也不提供在线播放。</p>
+      <a class="text-link" href="#top">返回顶部</a>
+    </div>
+  </footer>
+  <dialog class="lightbox" aria-labelledby="lightbox-title">
+    <div class="lightbox-bar">
+      <h2 id="lightbox-title">界面截图</h2>
+      <div>
+        <a href="#application" target="_blank" rel="noopener">在新标签页查看原图</a>
+        <form method="dialog"><button type="submit" autofocus>关闭</button></form>
+      </div>
+    </div>
+    <img alt="" width="1200" height="795">
+  </dialog>
+</body>
+</html>
