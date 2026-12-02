@@ -10,14 +10,15 @@ from threading import Event
 from PySide6.QtCore import QEvent, QProcess, QRect, QRectF, QSize, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout,
-    QHeaderView, QLabel, QLineEdit, QMainWindow, QProgressBar, QPushButton,
+    QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout,
+    QHeaderView, QLabel, QLineEdit, QMainWindow, QMessageBox, QProgressBar, QPushButton,
     QStackedWidget, QStyle, QStyleOptionViewItem, QStyledItemDelegate, QTableWidget,
     QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from . import __version__
+from . import __prerelease__, __version__
 from .music import LoginRequired, MusicService, error_message, track_folder
+from .separation import MODEL_SIZE, RECIPES, SeparationQueue
 from .storage import Storage
 from .theme import Hero, icon
 from .workspace import (
@@ -113,13 +114,13 @@ def blank_view(glyph, title, description):
     return blank, title_widget, description_widget
 
 
-def paint_check(painter, rect, state, *, focused=False, enabled=True):
+def paint_check(painter, rect, state, *, focused=False, enabled=True, light=False):
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     active = state != Qt.CheckState.Unchecked
     x, y = rect.x(), rect.y()
     painter.setPen(QPen(QColor("#5345c7" if active or focused else "#958cae"), 1))
-    painter.setBrush(QColor("#5345c7" if active else "white"))
+    painter.setBrush(QColor("#5345c7" if active and not light else "white"))
     if not enabled:
         painter.setOpacity(0.5)
     painter.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 4, 4)
@@ -132,19 +133,46 @@ def paint_check(painter, rect, state, *, focused=False, enabled=True):
             path.moveTo(x + 4, y + 8)
             path.lineTo(x + 7, y + 11)
             path.lineTo(x + 12, y + 5)
-        painter.setPen(QPen(QColor("#ffffff"), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setPen(QPen(QColor("#5345c7" if light else "#ffffff"), 1.6, Qt.PenStyle.SolidLine,
+                            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         painter.drawPath(path)
     painter.restore()
 
 
 class SelectionCheck(QCheckBox):
+    def __init__(self, text, *, light=False):
+        super().__init__(text)
+        self.light = light
+
     def paintEvent(self, event):
         painter = QPainter(self)
         paint_check(painter, QRectF(0, (self.height() - 16) / 2, 16, 16),
-                    self.checkState(), focused=self.hasFocus(), enabled=self.isEnabled())
+                    self.checkState(), focused=self.hasFocus(), enabled=self.isEnabled(), light=self.light)
         painter.setPen(QColor("#4e4767" if self.isEnabled() else "#938da5"))
         painter.drawText(self.rect().adjusted(23, 0, 0, 0),
                          Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, self.text())
+
+
+class SeparationPicker(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setAccessibleName("分离方式")
+        self.group = QButtonGroup(self)
+        self.group.setExclusive(True)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
+        for index, (recipe, title) in enumerate(RECIPES.items()):
+            option = button(title, height=32)
+            option.setObjectName("separationOption")
+            option.setCheckable(True)
+            option.setProperty("recipe", recipe)
+            self.group.addButton(option, index)
+            layout.addWidget(option, 1)
+        self.group.button(0).setChecked(True)
+
+    def recipe(self):
+        return self.group.checkedButton().property("recipe")
 
 
 class CheckCell(QStyledItemDelegate):
@@ -363,6 +391,9 @@ class Window(QMainWindow):
         self.queue_login = False
         self.login_retry = None
         self.download_task = self.active_job = self.active_audio = None
+        self.separation_queue = SeparationQueue(self)
+        self.separation_queue.idle.connect(self.close)
+        self.local_audio = []
         self.queue_progress = ""
         self.songs, self.qualities = [], []
         self.song = None
@@ -372,7 +403,7 @@ class Window(QMainWindow):
         self.setWindowTitle("QQ 音乐下载器")
         self.setWindowIcon(icon("music", "#5345c7", 24))
         self.resize(1170, 785)
-        self.setMinimumSize(950, 735)
+        self.setMinimumSize(950, 785 if self.separation_queue.configured else 735)
 
         content = QWidget()
         self.setCentralWidget(content)
@@ -412,7 +443,7 @@ class Window(QMainWindow):
         mark.setStyleSheet("background: #5345c7; border-radius: 11px;")
         row.addWidget(mark)
         row.addWidget(label("QQ 音乐下载器", "brand"))
-        row.addWidget(label(f"便携版 {__version__}", "version"))
+        row.addWidget(label(f"{__version__} {__prerelease__.upper()}", "version"))
         row.addStretch()
         self.login_state = label("", "small")
         row.addWidget(self.login_state)
@@ -466,6 +497,11 @@ class Window(QMainWindow):
         self.tabs.addTab(self.results_panel(), icon("music"), "歌曲")
         self.tabs.addTab(self.queue_panel(), icon("list"), "下载队列")
         self.tabs.addTab(self.history_panel(), icon("history"), "下载历史")
+        separation = self.separation_panel()
+        if self.separation_queue.configured:
+            self.separation_tab = self.tabs.addTab(separation, icon("music"), "音频分离")
+        else:
+            separation.deleteLater()
         self.tabs.currentChanged.connect(lambda _: self.refresh_history() if self.tabs.currentIndex() == 2 else None)
         layout.addWidget(self.tabs)
         return surface
@@ -579,7 +615,66 @@ class Window(QMainWindow):
         self.reveal_history_button.clicked.connect(lambda: self.open_history(reveal=True))
         bar.addWidget(self.reveal_history_button)
         bar.addStretch()
+        self.history_separate = button("分离人声和伴奏", height=32)
+        self.history_separate.clicked.connect(self.separate_history)
+        bar.addWidget(self.history_separate)
+        self.history_separate.setVisible(self.separation_queue.configured)
         layout.addLayout(bar)
+        return page
+
+    def separation_panel(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        row = QHBoxLayout()
+        choose = button("选择本地文件", "folder", height=32)
+        choose.clicked.connect(self.pick_local_audio)
+        row.addWidget(choose)
+        row.addStretch()
+        self.local_start = button("开始分离", primary=True, height=32)
+        self.local_start.setEnabled(False)
+        self.local_start.clicked.connect(self.separate_local_audio)
+        row.addWidget(self.local_start)
+        layout.addLayout(row)
+        self.local_selection = label("支持 MP3、FLAC、WAV，可一次选择多首。", "tabNote")
+        layout.addWidget(self.local_selection)
+        self.separation_model = SeparationPicker()
+        options = QHBoxLayout()
+        options.addWidget(label("分离方式", "small"))
+        options.addSpacing(6)
+        options.addWidget(self.separation_model)
+        options.addStretch()
+        layout.addLayout(options)
+        if self.separation_queue.managed:
+            components = QHBoxLayout()
+            self.component_status = label("", "tabNote")
+            components.addWidget(self.component_status, 1)
+            setup = button("安装分离组件", height=28)
+            setup.clicked.connect(self.prepare_separation)
+            components.addWidget(setup)
+            import_weights = button("导入权重", height=28)
+            import_weights.clicked.connect(self.import_separation_weights)
+            components.addWidget(import_weights)
+            layout.addLayout(components)
+            self.separation_model.group.idToggled.connect(lambda _, checked: self.update_component_status() if checked else None)
+            self.separation_queue.changed.connect(self.update_component_status)
+            self.update_component_status()
+        self.separation_table = table_for(["音频", "分离方式", "状态"])
+        self.separation_table.setAccessibleName("音频分离队列")
+        self.separation_table.itemSelectionChanged.connect(self.sync_separation_controls)
+        layout.addWidget(self.separation_table, 1)
+        row = QHBoxLayout()
+        self.separation_cancel = button("取消选中", height=32)
+        self.separation_cancel.clicked.connect(self.cancel_selected_separation)
+        row.addWidget(self.separation_cancel)
+        self.separation_open = button("打开结果目录", "folder", height=32)
+        self.separation_open.clicked.connect(self.open_separation_folder)
+        row.addWidget(self.separation_open)
+        row.addStretch()
+        layout.addLayout(row)
+        self.separation_queue.changed.connect(self.refresh_separations)
+        self.sync_separation_controls()
         return page
 
     def download_panel(self):
@@ -588,7 +683,7 @@ class Window(QMainWindow):
         surface.setFixedWidth(326)
         layout = QVBoxLayout(surface)
         layout.setContentsMargins(16, 13, 16, 14)
-        layout.setSpacing(6)
+        layout.setSpacing(3)
         top = QHBoxLayout()
         top.addWidget(label("下载选项", "sectionTitle"))
         top.addStretch()
@@ -624,6 +719,14 @@ class Window(QMainWindow):
         layout.addWidget(self.quality)
         self.quality_help = label("显示当前账号可用的 MP3 和 FLAC。", "small", wrap=True)
         layout.addWidget(self.quality_help)
+        self.download_separate = SelectionCheck("下载后分离人声和伴奏", light=True)
+        self.download_separate.setFixedHeight(24)
+        self.download_separation_model = SeparationPicker()
+        self.download_separation_model.hide()
+        self.download_separate.toggled.connect(self.download_separation_model.setVisible)
+        layout.addWidget(self.download_separate)
+        self.download_separate.setVisible(self.separation_queue.configured)
+        layout.addWidget(self.download_separation_model)
         layout.addWidget(divider())
         folder_header = QHBoxLayout()
         folder_header.addWidget(label("保存位置", "small"))
@@ -762,6 +865,8 @@ class Window(QMainWindow):
         present = bool(item and self.file_present(item.path))
         self.open_history_button.setEnabled(present)
         self.reveal_history_button.setEnabled(present)
+        self.history_separate.setEnabled(present)
+        self.download_separate.setEnabled(not busy and bool(self.qualities))
 
     def start(self, job, operation, complete, retry=None):
         if self.task:
@@ -964,7 +1069,10 @@ class Window(QMainWindow):
     def download(self):
         if self.task or not self.song or not self.qualities:
             return
-        self.enqueue([self.song], self.quality.currentData())
+        recipe = self.download_separation_model.recipe() if self.download_separate.isChecked() else ""
+        if recipe and not self.confirm_separation_setup(recipe):
+            return
+        self.enqueue([self.song], self.quality.currentData(), separation=recipe)
 
     def add_checked(self):
         songs = [self.songs[row] for row in self.checked_rows()]
@@ -981,8 +1089,8 @@ class Window(QMainWindow):
         self.table.blockSignals(False)
         self.sync_controls()
 
-    def enqueue(self, songs, quality):
-        added = self.workspace.add(songs, quality, self.folder, self.options)
+    def enqueue(self, songs, quality, *, separation=""):
+        added = self.workspace.add(songs, quality, self.folder, self.options, separation=separation)
         if added:
             extra = len(songs) - len(added)
             detail = f"已加入队列 · {len(added)} 首"
@@ -1062,6 +1170,136 @@ class Window(QMainWindow):
             return Path(path).is_file()
         except (OSError, ValueError):
             return False
+
+    def pick_local_audio(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, "选择本地音频", str(self.folder),
+                                                 "音频文件 (*.mp3 *.flac *.wav)")
+        if paths:
+            self.local_audio = paths
+            self.local_selection.setText(f"已选择 {len(paths)} 个文件 · {Path(paths[0]).name}")
+            self.local_selection.setToolTip("\n".join(paths))
+            self.local_start.setEnabled(True)
+
+    def separate_local_audio(self):
+        recipe = self.separation_model.recipe()
+        if not self.confirm_separation_setup(recipe):
+            return
+        added = self.separation_queue.add(self.local_audio, recipe)
+        if added:
+            self.local_audio = []
+            self.local_start.setEnabled(False)
+            self.local_selection.setToolTip("")
+        self.local_selection.setText(f"已加入分离队列 · {added} 个文件" if added else "所选文件已在分离队列中。")
+
+    def separate_history(self):
+        entry = self.selected_history()
+        recipe = self.separation_model.recipe()
+        if (entry and self.file_present(entry.path) and self.separation_queue.configured
+                and self.confirm_separation_setup(recipe)):
+            self.separation_queue.add([entry.path], recipe)
+            self.tabs.setCurrentIndex(self.separation_tab)
+
+    def update_component_status(self):
+        queue = self.separation_queue
+        recipe = self.separation_model.recipe()
+        backend = "NVIDIA GPU" if queue.device == "cuda" else "CPU"
+        status = "模型待下载" if queue.missing_model(recipe) else "模型已就绪"
+        runtime = "环境待安装" if queue.missing_runtime(queue.device) else f"{backend} 环境已就绪"
+        self.component_status.setText(f"{MODEL_SIZE[recipe]} · {status} · {runtime}")
+
+    def confirm_separation_setup(self, recipe, *, choose_device=False):
+        queue = self.separation_queue
+        if not queue.managed:
+            return True
+        needs_model = queue.missing_model(recipe)
+        needs_runtime = queue.missing_runtime(queue.device)
+        if not choose_device and not needs_runtime and not needs_model:
+            return True
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("安装分离组件")
+        dialog.setText(f"{RECIPES[recipe]} · {MODEL_SIZE[recipe]}")
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setInformativeText(
+            "模型从作者仓库下载。首次使用会安装独立推理环境，NVIDIA GPU 环境通常需要数 GB。"
+            "\n安装后可离线分离，音频保存在本机。"
+        )
+        selector = choose_device or needs_runtime
+        if selector:
+            cpu = dialog.addButton("使用 CPU", QMessageBox.ButtonRole.AcceptRole)
+            cuda = dialog.addButton("使用 NVIDIA GPU", QMessageBox.ButtonRole.AcceptRole)
+            dialog.setDefaultButton(cuda if queue.device == "cuda" else cpu)
+        else:
+            install = dialog.addButton("下载所选模型", QMessageBox.ButtonRole.AcceptRole)
+            dialog.setDefaultButton(install)
+        cancel = dialog.addButton("取消", QMessageBox.ButtonRole.RejectRole)
+        dialog.setEscapeButton(cancel)
+        mirror = SelectionCheck("使用国内镜像下载推理环境", light=True)
+        mirror.setChecked(queue.use_mirror)
+        if selector:
+            dialog.setCheckBox(mirror)
+        dialog.exec()
+        selected = dialog.clickedButton()
+        if selected is None or selected is cancel:
+            return False
+        if selector:
+            queue.use_mirror = mirror.isChecked()
+            try:
+                queue.select_device("cuda" if selected is cuda else "cpu")
+            except OSError as error:
+                self.set_notice(f"无法保存推理设置。{error}", "error")
+                return False
+        return True
+
+    def prepare_separation(self):
+        recipe = self.separation_model.recipe()
+        if self.confirm_separation_setup(recipe, choose_device=True):
+            self.separation_queue.prepare(recipe)
+
+    def import_separation_weights(self):
+        from .storage import ROOT
+
+        initial = next((parent / "runtime" / "separation" / "models" for parent in (ROOT, *ROOT.parents[:3])
+                        if (parent / "runtime" / "separation" / "models").is_dir()), Path.home())
+        directory = QFileDialog.getExistingDirectory(self, "选择已有模型目录", str(initial))
+        recipe = self.separation_model.recipe()
+        if directory and self.confirm_separation_setup(recipe):
+            self.separation_queue.prepare(recipe, folder=directory)
+
+    def selected_separation(self):
+        rows = self.separation_table.selectionModel().selectedRows()
+        return self.separation_queue.jobs[rows[0].row()] if rows else None
+
+    def refresh_separations(self):
+        table = self.separation_table
+        rows = table.selectionModel().selectedRows()
+        table.blockSignals(True)
+        table.setRowCount(len(self.separation_queue.jobs))
+        for row, job in enumerate(self.separation_queue.jobs):
+            name = job.source.name if job.source else "安装分离组件"
+            table_cell(table, row, 0, name, tooltip=str(job.source or name))
+            table_cell(table, row, 1, RECIPES[job.recipe])
+            state = table_cell(table, row, 2, job.state, tooltip=job.detail or str(job.result or job.state))
+            if job.state == "失败" and job.detail:
+                state.setText(f"失败 · {job.detail}")
+        if not rows and table.rowCount():
+            table.selectRow(table.rowCount() - 1)
+        table.blockSignals(False)
+        self.sync_separation_controls()
+
+    def sync_separation_controls(self):
+        job = self.selected_separation()
+        self.separation_cancel.setEnabled(bool(job and (job in self.separation_queue.pending or
+            job is self.separation_queue.active and job.state != "正在取消")))
+        self.separation_open.setEnabled(bool(job and job.result and job.result.is_dir()))
+
+    def cancel_selected_separation(self):
+        if job := self.selected_separation():
+            self.separation_queue.cancel(job)
+
+    def open_separation_folder(self):
+        job = self.selected_separation()
+        if job and job.result:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(job.result)))
 
     def open_history(self, *, reveal=False):
         entry = self.selected_history()
@@ -1203,6 +1441,10 @@ class Window(QMainWindow):
             headline = "本地已有" if saved.reused else "下载完成"
             self.set_notice(f"{headline} · {job.detail}", "warning" if warnings else "success")
             self.notice.setToolTip(str(saved.path))
+            if job.separation and not task.cancelled and not self.closing:
+                if self.separation_queue.add([saved.path], job.separation):
+                    job.detail += " · 已加入分离队列"
+
         elif isinstance(task.error, LoginRequired):
             job.state, job.detail = WAITING, "等待扫码登录"
             self.queue_login = self.queue_paused = True
@@ -1222,6 +1464,12 @@ class Window(QMainWindow):
             self.start_next()
 
     def closeEvent(self, event):
+        self.closing = True
+        if not self.separation_queue.stopping:
+            self.separation_queue.shutdown()
+        if self.separation_queue.process:
+            event.ignore()
+            return
         if self.dialog:
             self.closing = True
             self.dialog.reject()

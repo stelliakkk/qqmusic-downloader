@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
 from PySide6.QtTest import QTest
 
 from qq_downloader.music import (
@@ -39,18 +39,20 @@ class LocalTests(unittest.TestCase):
             path = Path(tmp)
             store = Storage(path / "data")
             queue = Workspace(store)
-            jobs = queue.add([SONG, SONG, SECOND], HIGH, path, Options(lyric=True))
+            jobs = queue.add([SONG, SONG, SECOND], HIGH, path, Options(lyric=True), separation="hyperace-dual")
             self.assertEqual(len(jobs), 2)
             self.assertFalse(queue.add([SONG], HIGH, path, Options()))
             jobs[0].state = RUNNING
             queue.save()
             raw = store.read_object(store.workspace_path)
+            raw["queue"][1].pop("separation")
             raw["queue"].append({"song": {"mid": 0}})
             store.write_object(store.workspace_path, raw)
             rebuilt = Workspace(store)
             self.assertEqual([job.state for job in rebuilt.jobs], [WAITING, WAITING])
             self.assertTrue(rebuilt.jobs[0].options.lyric)
             self.assertEqual(rebuilt.jobs[0].requested, HIGH)
+            self.assertEqual([job.separation for job in rebuilt.jobs], ["hyperace-dual", ""])
 
     def test_history_exact_version_and_quality_and_changed_file(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as tmp:
@@ -208,6 +210,8 @@ class QtTests(unittest.TestCase):
     def tearDown(self):
         self.window.close()
         self.wait_for(lambda: not self.window.task and not self.window.download_task)
+        self.window.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.app.processEvents()
         self.temp.cleanup()
 
@@ -254,6 +258,43 @@ class QtTests(unittest.TestCase):
         QTest.mouseClick(w.clear_jobs, Qt.MouseButton.LeftButton)
         self.assertFalse(w.workspace.jobs)
         self.assertEqual(len(w.workspace.history), 3)
+
+    def test_download_separation_snapshots_the_recipe_and_queues_saved_file(self):
+        w = self.window
+        w.load_quality(SONG)
+        self.wait_for(lambda: w.task is None and bool(w.qualities))
+        self.assertTrue(w.download_separation_model.isHidden())
+        w.download_separate.click()
+        self.assertFalse(w.download_separation_model.isHidden())
+        w.download_separation_model.group.button(1).click()
+        self.assertFalse(w.download_separation_model.group.button(0).isChecked())
+        self.service.hold = True
+        with patch.object(w.separation_queue, "start_next"):
+            w.download_button.click()
+            w.download_separation_model.group.button(0).click()
+            self.assertFalse(w.separation_queue.jobs)
+            self.service.hold = False
+            self.wait_for(lambda: w.download_task is None)
+            self.assertEqual(len(w.separation_queue.jobs), 1)
+            job, = w.separation_queue.jobs
+            self.assertEqual(job.source, Path(w.workspace.jobs[0].path))
+            self.assertEqual(job.recipe, "hyperace-dual")
+            self.assertTrue(job.source.is_file())
+
+    def test_local_file_picker_queues_multiple_files_and_cancels_pending(self):
+        w = self.window
+        paths = [str(w.folder / "人声 样本.wav"), str(w.folder / "伴奏样本.flac")]
+        with patch("qq_downloader.window.QFileDialog.getOpenFileNames", return_value=(paths, "")):
+            w.pick_local_audio()
+        self.assertTrue(w.local_start.isEnabled())
+        with patch.object(w.separation_queue, "start_next"):
+            w.local_start.click()
+            self.assertEqual([str(job.source) for job in w.separation_queue.jobs], paths)
+            self.assertEqual([job.recipe for job in w.separation_queue.pending], ["deux", "deux"])
+            w.separation_table.selectRow(0)
+            w.separation_cancel.click()
+            self.assertEqual(w.separation_queue.jobs[0].state, "已取消")
+            self.assertEqual(len(w.separation_queue.pending), 1)
 
     def test_pause_cancel_and_login_stops_queue(self):
         w = self.window

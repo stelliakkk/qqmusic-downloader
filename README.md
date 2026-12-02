@@ -2,11 +2,18 @@
 
 Windows x64 便携版 · `v2.1.1`
 
-[从 GitHub Releases 下载便携包](https://github.com/stelliakkk/qqmusic-downloader/releases/latest)
+[下载稳定版](https://github.com/stelliakkk/qqmusic-downloader/releases/latest) · [体验 v2.3.0 BETA](https://github.com/stelliakkk/qqmusic-downloader/releases/tag/v2.3.0-beta.1)
 
 在桌面搜索 QQ 音乐，按歌手、专辑和时长选定歌曲版本，再下载当前账号可用的原始 MP3 或 FLAC。软件独立运行，打包后可双击 `.exe` 启动。
 
 ![搜索结果和下载选项](docs/interface.png)
+
+## v2.3.0 BETA 音频分离
+
+- 可从下载选项勾选「下载后分离」，也可以从下载历史或「音频分离」页处理已有文件。
+- RoFormer 双轨直出（约 435 MB）与 HyperACE 专用模型（约 577 MB）均按需从作者仓库下载。支持导入已有模型目录。
+- 首次分离需准备独立的 CPU 或 NVIDIA CUDA 环境。之后在本机导出 24-bit WAV 人声和伴奏。CPU 处理耗时较长。
+- 模型和推理环境存放于程序目录下的 `data/separation`。详见 [音频分离使用说明](docs/separation-quickstart.txt)。
 
 ## 使用
 
@@ -37,7 +44,11 @@ py -3.14 -m venv .venv
 
 如已安装 Python 3.14 且使用其他启动方式，可用该解释器的绝对路径执行 `-m venv .venv`。直接运行源码可用 `& .\.venv\Scripts\python.exe -X utf8 src\qq_music_app.py`。
 
-构建脚本把程序输出到 `build\stage-v2.1.1\QQMusicDownloader`。在 Git 工作树内，提交发布源码后运行 `scripts\release_sources.py` 和 `scripts\package_release.py`，从暂存目录生成带对应源码的分享包。建议通过同一个原始 ZIP 分享，每个人解压自己的副本。
+构建脚本把程序输出到 `build/stage-v<版本>/QQMusicDownloader`。在 Git 工作树内，提交发布源码后运行 `scripts\release_sources.py` 和 `scripts\package_release.py`，从暂存目录生成带对应源码的分享包。建议通过同一个原始 ZIP 分享，每个人解压自己的副本。
+
+在已提交源码的工作树中，可分别执行 `.\scripts\build.ps1 -ShareSeparation` 和
+`.\.venv\Scripts\python.exe -X utf8 scripts\package_release.py --with-separation`，
+生成带按需安装入口的音频分离分享 ZIP。
 
 ## 项目结构
 

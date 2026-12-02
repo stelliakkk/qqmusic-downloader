@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .music import QUALITIES, Quality, SavedAudio, Song
+from .separation import RECIPES
 from .storage import Storage
 
 
@@ -48,6 +49,7 @@ class Job:
     state: str = WAITING
     detail: str = ""
     path: str = ""
+    separation: str = ""
 
     @property
     def requested(self):
@@ -113,6 +115,8 @@ class Workspace:
                         or not isinstance(entry.detail, str) or not isinstance(entry.path, str)
                         or entry.quality and entry.quality not in QUALITY_KEYS):
                     continue
+                if not isinstance(entry.separation, str) or entry.separation not in RECIPES:
+                    entry.separation = ""
                 if entry.state == RUNNING:
                     entry.state, entry.detail, entry.path = WAITING, "上次未完成", ""
                 keys.add(entry.key)
@@ -138,13 +142,13 @@ class Workspace:
             "history": [asdict(item) for item in self.history],
         })
 
-    def add(self, songs, quality, folder, options):
+    def add(self, songs, quality, folder, options, *, separation=""):
         pending = {(job.song.mid, job.quality) for job in self.jobs if job.state in {WAITING, RUNNING}}
         added = []
         for song in songs:
             key = (song.mid, quality_key(quality))
             if key not in pending:
-                job = Job(song, key[1], str(folder), options)
+                job = Job(song, key[1], str(folder), options, separation=separation)
                 self.jobs.append(job)
                 added.append(job)
                 pending.add(key)

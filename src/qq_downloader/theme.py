@@ -78,7 +78,7 @@ QTabBar::tab:hover { color: #3c2fa5; background: #f0ecff; }
 QTabBar::tab:selected { color: #4938b5; background: #eeeaff; border-color: #e0d8fb; font-weight: 700; }
 QTabBar::tab:focus { border-color: #6557e0; }
 QCheckBox { color: #4e4767; spacing: 7px; }
-QLabel#notice { color: #5145ad; background: #f1eeff; border-radius: 10px; padding: 10px 12px; }
+QLabel#notice { color: #5145ad; background: #f1eeff; border-radius: 10px; padding: 5px 12px; }
 QLabel#notice[tone='error'] { color: #8e3044; background: #fceff1; }
 QLabel#notice[tone='success'] { color: #23684a; background: #e9f7ef; }
 QLabel#notice[tone='warning'] { color: #725010; background: #fff4da; }
@@ -97,6 +97,10 @@ QPushButton:hover { background: #f5f2ff; border-color: #d5cff7; }
 QPushButton:pressed { background: #ebe6ff; }
 QPushButton:focus { border-color: #6557e0; }
 QPushButton:disabled { background: #f8f7fb; color: #938da5; border-color: #e9e7ef; }
+QPushButton#separationOption { color: #534c6b; padding: 0 8px; }
+QPushButton#separationOption:checked { color: #392994; background: #eee9ff; border-color: #9483df; font-weight: 700; }
+QPushButton#separationOption:checked:hover { background: #e8e1ff; }
+QPushButton#separationOption:focus { border-color: #6557e0; }
 QPushButton#primary { background: #5345c7; color: #fff; border-color: #5345c7; }
 QPushButton#primary:hover { background: #4537b0; border-color: #4537b0; }
 QPushButton#primary:pressed { background: #382b96; }

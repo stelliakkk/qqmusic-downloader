@@ -1,3 +1,6 @@
+param([switch]$LocalSeparation, [switch]$ShareSeparation)
+if ($LocalSeparation -and $ShareSeparation) { throw 'Select one build mode.' }
+
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $project
@@ -9,7 +12,8 @@ $python = Join-Path $project '.venv\Scripts\python.exe'
 $versionLine = Select-String -LiteralPath 'src\qq_downloader\__init__.py' -Pattern '^__version__ = "(\d+\.\d+\.\d+)"$'
 if (-not $versionLine) { throw 'Unable to read the application version.' }
 $version = $versionLine.Matches[0].Groups[1].Value
-$staging = Join-Path $project "build\stage-v$version"
+$suffix = if ($LocalSeparation) { '-local' } elseif ($ShareSeparation) { '-share' } else { '' }
+$staging = Join-Path $project "build\stage-v$version$suffix"
 $bundle = Join-Path $staging 'QQMusicDownloader'
 
 # PyInstaller replaces its own staging tree. Refuse redirects outside the project.
@@ -29,7 +33,7 @@ $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$basePython"
 if ($LASTEXITCODE -ne 0) { throw 'Icon build failed.' }
 & $python -X utf8 -m PyInstaller --noconfirm --onedir --windowed --noupx `
     --name QQMusicDownloader --icon $icon --distpath $staging `
-    --workpath "build\pyinstaller-v$version" --specpath build --paths src src\qq_music_app.py
+    --workpath "build\pyinstaller-v$version$suffix" --specpath build --paths src src\qq_music_app.py
 if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
 
 $internal = Join-Path $bundle '_internal'
@@ -47,5 +51,34 @@ if (Test-Path -LiteralPath "$qt\translations" -PathType Container) {
 }
 foreach ($name in @('data', 'downloads', 'runtime', 'reports')) {
     if (Test-Path -LiteralPath (Join-Path $bundle $name)) { throw "Unexpected mutable directory in bundle: $name" }
+}
+if ($ShareSeparation) {
+    $runtime = Join-Path $bundle 'runtime\separation'
+    New-Item -ItemType Directory -Path $runtime | Out-Null
+    & $python -X utf8 scripts\prepare_separation_bootstrap.py (Join-Path $runtime 'bootstrap')
+    if ($LASTEXITCODE -ne 0) { throw 'Inference bootstrap staging failed.' }
+    foreach ($name in @('separate_audio.py','separation_setup.py')) {
+        Copy-Item -LiteralPath (Join-Path $project "scripts\$name") -Destination $runtime
+    }
+}
+if ($LocalSeparation) {
+    $assets = Join-Path $project 'runtime\separation'
+    $pythonFile = Join-Path $assets 'python.txt'
+    if (-not (Test-Path -LiteralPath $pythonFile -PathType Leaf)) {
+        throw "本机推理环境缺少 $pythonFile"
+    }
+    $dist = Join-Path $project 'dist'
+    $local = Join-Path $dist "QQMusicDownloader-v$version-local"
+    if ((Test-Path -LiteralPath $dist) -and (Get-Item -LiteralPath $dist -Force).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
+        throw "Build path is a reparse point: $dist"
+    }
+    if (Test-Path -LiteralPath $local) { throw "Local bundle already exists: $local" }
+    New-Item -ItemType Directory -Force -Path $dist | Out-Null
+    Copy-Item -LiteralPath $bundle -Destination $local -Recurse
+    $runtime = Join-Path $local 'runtime\separation'
+    New-Item -ItemType Directory -Path $runtime | Out-Null
+    Set-Content -LiteralPath (Join-Path $runtime 'assets.txt') -Value $assets -Encoding utf8
+    Copy-Item -LiteralPath (Join-Path $project 'scripts\separate_audio.py') -Destination $runtime
+    $bundle = $local
 }
 Write-Output (Join-Path $bundle 'QQMusicDownloader.exe')

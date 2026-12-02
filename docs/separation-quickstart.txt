@@ -1,0 +1,15 @@
+QQ 音乐下载器 v2.3.0 BETA · 音频分离
+完整解压 ZIP，双击 QQMusicDownloader.exe。
+
+点击「音频分离」选择 RoFormer 或 HyperACE，再点「安装分离组件」。两个模式分别下载约 435 MB 和 577 MB 权重。首次还需下载安装共用的 CPU 或 NVIDIA GPU 推理环境。下载推理环境困难时，可在安装对话框选择国内镜像。选择 GPU 时，电脑需要可用的 NVIDIA 显卡驱动。使用 CPU 可以分离同样的模型，速度取决于本机配置。
+
+也可以直接选择本地音频，或在下载歌曲时勾选「下载后分离人声和伴奏」。所需组件缺失时界面会提示安装。安装完成后音频只在本机处理。结果保存到源文件旁的分轨文件夹，包含 24-bit WAV 人声和伴奏。组件存放于程序目录下 data/separation。
+
+「导入权重」可选择保存了原始 CKPT 的文件夹，支持本机测试版的 models 目录。安装程序会校验 SHA-256，也可复用同目录中通过校验的配置和推理定义。若缺少这些小文件，会从模型作者仓库补齐。
+
+RoFormer 双轨直出权重由 becruily 提供，CC BY-NC 4.0。
+https://huggingface.co/becruily/mel-band-roformer-deux
+https://creativecommons.org/licenses/by-nc/4.0/
+
+HyperACE v2 权重由 pcunwa 提供。许可和适用范围以作者仓库为准。
+https://huggingface.co/pcunwa/BS-Roformer-HyperACE

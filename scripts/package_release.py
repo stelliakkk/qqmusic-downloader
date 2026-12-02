@@ -1,6 +1,6 @@
 """Build the share ZIP from a clean executable and committed corresponding source."""
 
-import hashlib
+import argparse
 import io
 import json
 import re
@@ -13,13 +13,13 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 from release_sources import CACHE, ROOT, sha256
 
 sys.path.insert(0, str(ROOT / "src"))
-from qq_downloader import __version__
+from qq_downloader import __prerelease__, __version__
 
 
 BUNDLE = ROOT / "build" / f"stage-v{__version__}" / "QQMusicDownloader"
 DIST = ROOT / "dist" / "v2-share"
-PREFIX = f"QQMusicDownloader-v{__version__}"
-PRIVATE_NAMES = re.compile(r"(?i)(^\.env(?:\.|$)|credential|qqmusic_device|running\.lock|\.(?:dpapi|flac|mp3|part)$)")
+PREFIX = f"QQMusicDownloader-v{__version__}-{__prerelease__}"
+PRIVATE_NAMES = re.compile(r"(?i)(^\.env(?:\.|$)|credential|qqmusic_device|running\.lock|\.(?:dpapi|flac|mp3|wav|ckpt|safetensors|part)$)")
 
 
 def check_member(name: str):
@@ -44,7 +44,7 @@ def put(zip_file, path: str, data: Path | bytes, *, stored=False):
         zip_file.writestr(name, data, compress_type=compression)
 
 
-def package():
+def package(*, with_separation=False):
     if git("status", "--porcelain"):
         raise RuntimeError("Commit the exact release source before packaging.")
     commit = git("rev-parse", "HEAD").decode("ascii").strip()
@@ -55,9 +55,15 @@ def package():
         if PurePosixPath(entry["file"]).name != entry["file"] or sha256(CACHE / entry["file"]) != entry["sha256"]:
             raise ValueError("A source archive does not match the manifest.")
 
-    if {item.name for item in BUNDLE.iterdir()} != {"QQMusicDownloader.exe", "_internal"}:
+    bundle = BUNDLE if not with_separation else ROOT / "build" / f"stage-v{__version__}-share" / "QQMusicDownloader"
+    root_parts = {"QQMusicDownloader.exe", "_internal"}
+    if with_separation:
+        root_parts.add("runtime")
+        if not (bundle / "runtime/separation/bootstrap/python.exe").is_file():
+            raise ValueError("The inference bootstrap is missing.")
+    if {item.name for item in bundle.iterdir()} != root_parts:
         raise RuntimeError("Use a clean build directory containing only the executable and _internal.")
-    runtime = sorted(p for p in (BUNDLE / "_internal").rglob("*") if p.is_file())
+    runtime = sorted(p for p in (bundle / "_internal").rglob("*") if p.is_file())
     if not runtime or not any(p.name.startswith("_miniaudio") for p in runtime):
         raise ValueError("The bundled decoder is missing.")
     DIST.mkdir(parents=True, exist_ok=True)
@@ -65,10 +71,20 @@ def package():
     pending = result.with_suffix(".zip.part")
     try:
         with ZipFile(pending, "w", compression=ZIP_DEFLATED, compresslevel=6) as output:
-            put(output, "QQMusicDownloader.exe", BUNDLE / "QQMusicDownloader.exe")
+            put(output, "QQMusicDownloader.exe", bundle / "QQMusicDownloader.exe")
             for path in runtime:
-                put(output, path.relative_to(BUNDLE).as_posix(), path)
-            put(output, "使用说明.txt", ROOT / "docs" / "portable-quickstart.txt")
+                put(output, path.relative_to(bundle).as_posix(), path)
+            if with_separation:
+                for path in sorted((bundle / "runtime").rglob("*")):
+                    if path.is_file():
+                        put(output, path.relative_to(bundle).as_posix(), path, stored=path.suffix in {".zip", ".whl"})
+            quickstart = ROOT / "docs" / "portable-quickstart.txt"
+            if with_separation:
+                guide = quickstart.read_text(encoding="utf-8-sig").replace("2.1.1", f"{__version__} BETA", 1)
+                put(output, "使用说明.txt", guide.encode("utf-8"))
+                put(output, "音频分离使用说明.txt", ROOT / "docs" / "separation-quickstart.txt")
+            else:
+                put(output, "使用说明.txt", quickstart)
             for name in ("LICENSE", "THIRD_PARTY.md"):
                 put(output, name, ROOT / name)
             put(output, "source/commit.txt", (commit + "\n").encode("ascii"))
@@ -104,4 +120,6 @@ def package():
 
 
 if __name__ == "__main__":
-    package()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--with-separation", action="store_true")
+    package(with_separation=parser.parse_args().with_separation)

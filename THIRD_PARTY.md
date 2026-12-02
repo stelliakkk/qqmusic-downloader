@@ -8,3 +8,11 @@
 - `licenses` 收录构建环境中随第三方包提供的许可证文件。其余组件原许可随各自的上游源码保留。
 
 上游项目：[QQMusicApi](https://github.com/L-1124/QQMusicApi) · [pyminiaudio](https://github.com/irmen/pyminiaudio) · [Qt](https://download.qt.io/official_releases/qt/) · [PySide](https://download.qt.io/official_releases/QtForPython/pyside6/) · [CPython](https://www.python.org/) · [PyInstaller](https://pyinstaller.org/)。
+
+
+音频分离预发行包在 `runtime/separation/bootstrap` 中包含 CPython 3.13.11
+Windows 嵌入版与 pip 25.3。原许可证分别随嵌入版与 pip wheel 提供。
+[CPython 3.13.11](https://www.python.org/downloads/release/python-31311/) · [pip 25.3](https://pypi.org/project/pip/25.3/)。
+
+推理环境在本机下载 PyTorch、MSST 等依赖。模型权重从作者仓库按需取得。
+[deux 模型（CC BY-NC 4.0）](https://huggingface.co/becruily/mel-band-roformer-deux) · [HyperACE 模型](https://huggingface.co/pcunwa/BS-Roformer-HyperACE)。
