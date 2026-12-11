@@ -2,7 +2,7 @@
 
 Windows x64 便携版 · `v2.1.1`
 
-[从 GitHub Releases 下载便携包](https://github.com/stelliakkk/qqmusic-downloader/releases/latest)
+[从 GitHub Releases 下载便携包](https://github.com/stelliakkk/qqmusic-downloader/releases/latest) · [体验人声／伴奏分离（测试版）](https://github.com/stelliakkk/qqmusic-downloader/releases/tag/v2.3.0-beta.1)
 
 在桌面搜索 QQ 音乐，按歌手、专辑和时长选定歌曲版本，再下载当前账号可用的原始 MP3 或 FLAC。软件独立运行，打包后可双击 `.exe` 启动。
 
